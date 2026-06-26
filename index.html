@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FitTrack — Gestión de Gimnasio</title>
+  <style>
+    :root {
+      --naranja: #FF6B2B;
+      --naranja-hover: #e85a1a;
+      --naranja-light: #FFF3ED;
+      --gris-oscuro: #1A1A1A;
+      --gris-card: #F7F7F7;
+      --gris-borde: #EBEBEB;
+      --gris-texto: #666;
+      --blanco: #FFFFFF;
+      --magenta: #D6006E;
+      --magenta-bg: #FFF0F7;
+      --verde: #18A05A;
+      --verde-bg: #EDFBF3;
+      --negro: #111111;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #F4F4F4;
+      color: var(--negro);
+      min-height: 100vh;
+    }
+
+    /* ══ NAVBAR ══ */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 1000;
+      background: var(--gris-oscuro);
+      height: 60px;
+      display: flex;
+      align-items: center;
+      padding: 0 32px;
+      gap: 0;
+    }
+
+    .nav-logo {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--naranja);
+      letter-spacing: 1px;
+      margin-right: 40px;
+      flex-shrink: 0;
+    }
+
+    .nav-logo span { color: var(--blanco); font-weight: 300; }
+
+    .nav-links {
+      display: flex;
+      gap: 2px;
+      list-style: none;
+      overflow-x: auto;
+    }
+
+    .nav-links li a {
+      display: block;
+      padding: 8px 14px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: rgba(255,255,255,0.5);
+      text-decoration: none;
+      border-radius: 6px;
+      letter-spacing: 0.3px;
+      transition: color 0.15s, background 0.15s;
+      white-space: nowrap;
+    }
+
+    .nav-links li a:hover { color: var(--blanco); background: rgba(255,255,255,0.07); }
+    .nav-links li a.active { color: var(--naranja); font-weight: 700; }
+
+    /* ══ LAYOUT ══ */
+    .page-wrap {
+      padding-top: 60px;
+      min-height: 100vh;
+    }
+
+    .page {
+      display: none;
+      min-height: calc(100vh - 60px);
+    }
+
+    .page.active { display: block; }
+
+    /* ══ SECCIÓN HERO ══ */
+    .hero {
+      background: var(--gris-oscuro);
+      padding: 64px 48px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::after {
+      content: '';
+      position: absolute;
+      right: -60px; top: -60px;
+      width: 340px; height: 340px;
+      border-radius: 50%;
+      background: var(--naranja);
+      opacity: 0.08;
+    }
+
+    .hero-tag {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--naranja);
+      margin-bottom: 16px;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      font-weight: 800;
+      color: var(--blanco);
+      line-height: 1.1;
+      margin-bottom: 14px;
+      max-width: 600px;
+    }
+
+    .hero p {
+      font-size: 0.95rem;
+      color: rgba(255,255,255,0.5);
+      max-width: 480px;
+      margin-bottom: 28px;
+    }
+
+    .btn {
+      display: inline-block;
+      background: var(--naranja);
+      color: var(--blanco);
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 11px 22px;
+      border-radius: 8px;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn:hover { background: var(--naranja-hover); }
+
+    .btn-outline {
+      background: transparent;
+      border: 1.5px solid rgba(255,255,255,0.2);
+      color: rgba(255,255,255,0.7);
+      margin-left: 10px;
+    }
+
+    .btn-outline:hover { border-color: var(--naranja); color: var(--naranja); background: transparent; }
+
+    .btn-dark {
+      background: var(--gris-oscuro);
+      color: var(--blanco);
+    }
+
+    .btn-dark:hover { background: #333; }
+
+    /* ══ CONTENIDO PÁGINAS ══ */
+    .content {
+      padding: 40px 48px;
+      max-width: 1100px;
+    }
+
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--negro);
+      margin-bottom: 20px;
+    }
+
+    /* ══ INICIO — MÓDULOS GRID ══ */
+    .modulos-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      padding: 40px 48px;
+    }
+
+    .modulo-card {
+      background: var(--blanco);
+      border-radius: 14px;
+      padding: 28px;
+      border: 1.5px solid var(--gris-borde);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .modulo-card:hover {
+      border-color: var(--naranja);
+      box-shadow: 0 4px 20px rgba(255,107,43,0.08);
+    }
+
+    .modulo-icon {
+      width: 44px; height: 44px;
+      background: var(--naranja-light);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem;
+      margin-bottom: 16px;
+    }
+
+    .modulo-card h3 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--negro);
+    }
+
+    .modulo-card p {
+      font-size: 0.83rem;
+      color: var(--gris-texto);
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+
+    .modulo-card a {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--naranja);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .modulo-card a:hover { text-decoration: underline; }
+
+    /* ══ DASHBOARD — MÉTRICAS ══ */
+    .metricas {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 36px;
+    }
+
+    .metrica-card {
+      background: var(--blanco);
+      border-radius: 14px;
+      padding: 24px;
+      border: 1.5px solid var(--gris-borde);
+    }
+
+    .metrica-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--gris-texto);
+      margin-bottom: 10px;
+    }
+
+    .metrica-valor {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--naranja);
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .metrica-sub {
+      font-size: 0.78rem;
+      color: var(--gris-texto);
+    }
+
+    .metrica-sub.pos { color: var(--verde); font-weight: 600; }
+
+    /* ══ TABLA GENERAL ══ */
+    .tabla-wrap {
+      background: var(--blanco);
+      border-radius: 14px;
+      border: 1.5px solid var(--gris-borde);
+      overflow: hidden;
+    }
+
+    .tabla-header {
+      padding: 20px 24px;
+      border-bottom: 1.5px solid var(--gris-borde);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .tabla-header h3 {
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead th {
+      text-align: left;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--gris-texto);
+      padding: 12px 24px;
+      border-bottom: 1.5px solid var(--gris-borde);
+      background: var(--gris-card);
+    }
+
+    tbody td {
+      padding: 14px 24px;
+      font-size: 0.88rem;
+      border-bottom: 1px solid var(--gris-borde);
+      color: var(--negro);
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: var(--naranja-light); }
+
+    .estado-optimo {
+      display: inline-block;
+      background: var(--verde-bg);
+      color: var(--verde);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+
+    .estado-critico {
+      display: inline-block;
+      background: var(--magenta-bg);
+      color: var(--magenta);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+
+    .tipo-entrada { color: var(--verde); font-weight: 600; }
+    .tipo-venta { color: var(--naranja); font-weight: 600; }
+    .tipo-merma { color: var(--magenta); font-weight: 600; }
+
+    /* ══ PERFIL ══ */
+    .perfil-card {
+      background: var(--blanco);
+      border-radius: 16px;
+      border: 1.5px solid var(--gris-borde);
+      overflow: hidden;
+      max-width: 560px;
+    }
+
+    .perfil-header {
+      background: var(--gris-oscuro);
+      padding: 32px 28px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .perfil-avatar {
+      width: 64px; height: 64px;
+      border-radius: 50%;
+      background: var(--naranja);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--blanco);
+      flex-shrink: 0;
+    }
+
+    .perfil-header h2 {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--blanco);
+      margin-bottom: 4px;
+    }
+
+    .perfil-header p {
+      font-size: 0.82rem;
+      color: rgba(255,255,255,0.5);
+    }
+
+    .perfil-body {
+      padding: 24px 28px;
+    }
+
+    .perfil-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--gris-borde);
+      font-size: 0.88rem;
+    }
+
+    .perfil-row:last-child { border-bottom: none; }
+
+    .perfil-row .label {
+      font-weight: 600;
+      color: var(--gris-texto);
+      font-size: 10px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .perfil-row .value { color: var(--negro); font-weight: 500; }
+
+    .badge-vip {
+      background: var(--naranja);
+      color: var(--blanco);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 20px;
+      letter-spacing: 1px;
+    }
+
+    /* ══ CONFIGURACIÓN ══ */
+    .config-section {
+      background: var(--blanco);
+      border-radius: 14px;
+      border: 1.5px solid var(--gris-borde);
+      overflow: hidden;
+      margin-bottom: 16px;
+      max-width: 640px;
+    }
+
+    .config-header {
+      padding: 18px 24px;
+      border-bottom: 1.5px solid var(--gris-borde);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .config-header h3 { font-size: 0.95rem; font-weight: 700; }
+
+    .config-body {
+      padding: 20px 24px;
+    }
+
+    .config-body p {
+      font-size: 0.85rem;
+      color: var(--gris-texto);
+      margin-bottom: 16px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--gris-borde);
+      font-size: 0.88rem;
+    }
+
+    .toggle-row:last-child { border-bottom: none; }
+
+    .toggle {
+      width: 40px; height: 22px;
+      background: var(--naranja);
+      border-radius: 11px;
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .toggle::after {
+      content: '';
+      position: absolute;
+      right: 3px; top: 3px;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: var(--blanco);
+    }
+
+    .toggle.off { background: var(--gris-borde); }
+    .toggle.off::after { right: auto; left: 3px; }
+
+    /* ══ CALENDARIO ══ */
+    .eventos-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-bottom: 36px;
+    }
+
+    .evento-card {
+      background: var(--blanco);
+      border-radius: 14px;
+      border: 1.5px solid var(--gris-borde);
+      overflow: hidden;
+    }
+
+    .evento-fecha {
+      background: var(--naranja);
+      padding: 14px 20px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--blanco);
+      letter-spacing: 0.5px;
+    }
+
+    .evento-body {
+      padding: 18px 20px;
+    }
+
+    .evento-body h4 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .evento-body p {
+      font-size: 0.82rem;
+      color: var(--gris-texto);
+      margin-bottom: 10px;
+    }
+
+    .evento-lugar {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--naranja);
+      background: var(--naranja-light);
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+
+    /* ══ RESERVAS — FORMULARIO ══ */
+    .form-card {
+      background: var(--blanco);
+      border-radius: 16px;
+      border: 1.5px solid var(--gris-borde);
+      padding: 32px;
+      max-width: 520px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--gris-texto);
+      margin-bottom: 8px;
+    }
+
+    .form-group select,
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1.5px solid var(--gris-borde);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      color: var(--negro);
+      background: var(--blanco);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .form-group select:focus,
+    .form-group input:focus,
+    .form-group textarea:focus {
+      border-color: var(--naranja);
+    }
+
+    .form-group textarea {
+      height: 100px;
+      resize: vertical;
+    }
+
+    .btn-full {
+      width: 100%;
+      padding: 13px;
+      font-size: 0.9rem;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    /* ══ TOAST ══ */
+    .toast {
+      position: fixed;
+      bottom: 32px; right: 32px;
+      background: var(--gris-oscuro);
+      color: var(--blanco);
+      padding: 14px 22px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+    }
+
+    .toast.show { display: flex; }
+    .toast-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--naranja); flex-shrink: 0; }
+
+    /* ══ PAGE HEADER ══ */
+    .page-hero {
+      background: var(--gris-oscuro);
+      padding: 40px 48px 36px;
+    }
+
+    .page-hero .hero-tag { margin-bottom: 10px; }
+
+    .page-hero h1 {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--blanco);
+    }
+
+    .page-hero p {
+      font-size: 0.88rem;
+      color: rgba(255,255,255,0.45);
+      margin-top: 6px;
+    }
+
+    /* scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #DDD; border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav>
+  <div class="nav-logo">Fit<span>Track</span></div>
+  <ul class="nav-links">
+    <li><a href="#" onclick="showPage('inicio')" id="nav-inicio" class="active">Inicio</a></li>
+    <li><a href="#" onclick="showPage('dashboard')" id="nav-dashboard">Dashboard</a></li>
+    <li><a href="#" onclick="showPage('inventario')" id="nav-inventario">Inventario</a></li>
+    <li><a href="#" onclick="showPage('perfil')" id="nav-perfil">Perfil</a></li>
+    <li><a href="#" onclick="showPage('configuracion')" id="nav-configuracion">Configuración</a></li>
+    <li><a href="#" onclick="showPage('calendario')" id="nav-calendario">Calendario</a></li>
+    <li><a href="#" onclick="showPage('reservas')" id="nav-reservas">Reservas</a></li>
+    <li><a href="#" onclick="showPage('historial')" id="nav-historial">Historial</a></li>
+  </ul>
+</nav>
+
+<div class="page-wrap">
+
+  <!-- ══ INICIO ══ -->
+  <div id="page-inicio" class="page active">
+    <div class="hero">
+      <div class="hero-tag">Bienvenido a FitTrack</div>
+      <h1>Gestión y Control<br>de Gimnasio</h1>
+      <p>Sistema modular integrado para el control de stock, agenda de clases, reservas de socios y métricas del negocio.</p>
+      <a class="btn" href="#" onclick="showPage('dashboard')">Ir al Dashboard →</a>
+      <a class="btn btn-outline" href="#" onclick="showPage('inventario')">Ver Inventario</a>
+    </div>
+    <div class="modulos-grid">
+      <div class="modulo-card">
+        <div class="modulo-icon">📊</div>
+        <h3>Dashboard</h3>
+        <p>Métricas clave del negocio: socios activos, ingresos mensuales y clase más concurrida.</p>
+        <a href="#" onclick="showPage('dashboard')">Ir al Panel →</a>
+      </div>
+      <div class="modulo-card">
+        <div class="modulo-icon">📦</div>
+        <h3>Inventario</h3>
+        <p>Control de stock de suplementos y equipamiento. Alertas automáticas de stock crítico.</p>
+        <a href="#" onclick="showPage('inventario')">Ver Stock →</a>
+      </div>
+      <div class="modulo-card">
+        <div class="modulo-icon">👤</div>
+        <h3>Perfil</h3>
+        <p>Ficha del socio con datos personales, categoría y últimas actividades registradas.</p>
+        <a href="#" onclick="showPage('perfil')">Ver Perfil →</a>
+      </div>
+      <div class="modulo-card">
+        <div class="modulo-icon">⚙️</div>
+        <h3>Configuración</h3>
+        <p>Gestión de alertas de reposición y parámetros operativos del sistema.</p>
+        <a href="#" onclick="showPage('configuracion')">Configurar →</a>
+      </div>
+      <div class="modulo-card">
+        <div class="modulo-icon">📅</div>
+        <h3>Calendario</h3>
+        <p>Agenda de clases y eventos especiales con salón asignado y descripción.</p>
+        <a href="#" onclick="showPage('calendario')">Ver Agenda →</a>
+      </div>
+      <div class="modulo-card">
+        <div class="modulo-icon">🎟️</div>
+        <h3>Reservas</h3>
+        <p>Formulario para que los socios reserven clases con fecha y notas especiales.</p>
+        <a href="#" onclick="showPage('reservas')">Nueva Reserva →</a>
+      </div>
+      <div class="modulo-card">
+        <div class="modulo-icon">🗂️</div>
+        <h3>Historial</h3>
+        <p>Registro completo de movimientos de inventario: entradas, ventas y mermas.</p>
+        <a href="#" onclick="showPage('historial')">Ver Historial →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ DASHBOARD ══ -->
+  <div id="page-dashboard" class="page">
+    <div class="page-hero">
+      <div class="hero-tag">Panel de Control</div>
+      <h1>Métricas del Mes</h1>
+      <p>Indicadores clave actualizados — Junio 2026</p>
+    </div>
+    <div class="content">
+      <div class="metricas">
+        <div class="metrica-card">
+          <div class="metrica-label">Socios Activos</div>
+          <div class="metrica-valor">1.240</div>
+          <div class="metrica-sub pos">+8% vs mes anterior</div>
+        </div>
+        <div class="metrica-card">
+          <div class="metrica-label">Ingresos Mensuales</div>
+          <div class="metrica-valor">$45.200</div>
+          <div class="metrica-sub">Meta mensual alcanzada</div>
+        </div>
+        <div class="metrica-card">
+          <div class="metrica-label">Clase más Concurrida</div>
+          <div class="metrica-valor" style="font-size:1.2rem; margin-top:4px;">Yoga Matutino</div>
+          <div class="metrica-sub">48 reservas esta semana</div>
+        </div>
+        <div class="metrica-card">
+          <div class="metrica-label">Nuevos Socios</div>
+          <div class="metrica-valor">38</div>
+          <div class="metrica-sub pos">Este mes</div>
+        </div>
+      </div>
+
+      <div class="tabla-wrap">
+        <div class="tabla-header">
+          <h3>Clases más Reservadas — Junio</h3>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Clase</th>
+              <th>Instructor</th>
+              <th>Salón</th>
+              <th>Reservas</th>
+              <th>Ocupación</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Yoga Matutino</strong></td>
+              <td>Laura Méndez</td>
+              <td>Salón A</td>
+              <td>48</td>
+              <td><span class="estado-optimo">96%</span></td>
+            </tr>
+            <tr>
+              <td><strong>HIIT Intensivo</strong></td>
+              <td>Marcos Ruiz</td>
+              <td>Patio</td>
+              <td>41</td>
+              <td><span class="estado-optimo">82%</span></td>
+            </tr>
+            <tr>
+              <td><strong>Spinning</strong></td>
+              <td>Valentina Paz</td>
+              <td>Salón B</td>
+              <td>35</td>
+              <td><span class="estado-optimo">70%</span></td>
+            </tr>
+            <tr>
+              <td><strong>Pilates</strong></td>
+              <td>Ana García</td>
+              <td>Salón A</td>
+              <td>22</td>
+              <td><span class="estado-critico">44%</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ INVENTARIO ══ -->
+  <div id="page-inventario" class="page">
+    <div class="page-hero">
+      <div class="hero-tag">Control de Almacén</div>
+      <h1>Inventario</h1>
+      <p>Stock de suplementos y equipamiento — Los ítems críticos se resaltan automáticamente</p>
+    </div>
+    <div class="content">
+      <div class="tabla-wrap">
+        <div class="tabla-header">
+          <h3>Control de Stock</h3>
+          <span style="font-size:0.8rem; color:var(--gris-texto)">3 productos registrados</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Producto</th>
+              <th>Cantidad Disponible</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="color:var(--gris-texto)">#001</td>
+              <td><strong>Suplementos Proteicos</strong></td>
+              <td>450 unidades</td>
+              <td><span class="estado-optimo">Óptimo</span></td>
+            </tr>
+            <tr>
+              <td style="color:var(--gris-texto)">#002</td>
+              <td><strong>Barras Energéticas</strong></td>
+              <td>25 unidades</td>
+              <td><span class="estado-critico">Stock Crítico</span></td>
+            </tr>
+            <tr>
+              <td style="color:var(--gris-texto)">#003</td>
+              <td><strong>Mancuernas de 5kg</strong></td>
+              <td>80 unidades</td>
+              <td><span class="estado-optimo">Óptimo</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ PERFIL ══ -->
+  <div id="page-perfil" class="page">
+    <div class="page-hero">
+      <div class="hero-tag">Ficha del Socio</div>
+      <h1>Perfil</h1>
+      <p>Datos personales y preferencias de entrenamiento</p>
+    </div>
+    <div class="content">
+      <div class="perfil-card">
+        <div class="perfil-header">
+          <div class="perfil-avatar">JR</div>
+          <div>
+            <h2>Juan Ramírez</h2>
+            <p>Socio desde Enero 2025 &nbsp;·&nbsp; <span class="badge-vip">VIP</span></p>
+          </div>
+        </div>
+        <div class="perfil-body">
+          <div class="perfil-row">
+            <span class="label">Email</span>
+            <span class="value">juan.ramirez@email.com</span>
+          </div>
+          <div class="perfil-row">
+            <span class="label">Categoría</span>
+            <span class="value">Socio Frecuente</span>
+          </div>
+          <div class="perfil-row">
+            <span class="label">Plan</span>
+            <span class="value">Full Acceso + Clases</span>
+          </div>
+          <div class="perfil-row">
+            <span class="label">Clase favorita</span>
+            <span class="value">HIIT Intensivo</span>
+          </div>
+          <div class="perfil-row">
+            <span class="label">Última asistencia</span>
+            <span class="value">20 / 06 / 2026</span>
+          </div>
+          <div style="margin-top:20px;">
+            <button class="btn btn-full" onclick="showToast('Datos del perfil actualizados.')">Editar Datos del Perfil</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ CONFIGURACIÓN ══ -->
+  <div id="page-configuracion" class="page">
+    <div class="page-hero">
+      <div class="hero-tag">Parámetros del Sistema</div>
+      <h1>Configuración</h1>
+      <p>Alertas operativas y ajuste de parámetros del sistema FitTrack</p>
+    </div>
+    <div class="content">
+      <div class="config-section">
+        <div class="config-header">
+          <h3>🔔 Alertas de Stock</h3>
+        </div>
+        <div class="config-body">
+          <p>Notificar por correo cuando el stock de un producto sea menor a 50 unidades.</p>
+          <div class="toggle-row">
+            <span>Alertas de reposición de suplementos</span>
+            <div class="toggle" onclick="this.classList.toggle('off'); showToast('Configuración guardada.')"></div>
+          </div>
+          <div class="toggle-row">
+            <span>Alertas de reposición de equipamiento</span>
+            <div class="toggle off" onclick="this.classList.toggle('off'); showToast('Configuración guardada.')"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="config-section">
+        <div class="config-header">
+          <h3>⏱ Horarios y Reservas</h3>
+        </div>
+        <div class="config-body">
+          <p>Ajuste de tiempo mínimo de anticipación para reservar una clase. (Actual: 24 hs.)</p>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Anticipación mínima (horas)</label>
+            <input type="number" value="24" min="1" max="72"/>
+          </div>
+          <div style="margin-top:14px;">
+            <button class="btn btn-dark" onclick="showToast('Parámetros actualizados correctamente.')">Guardar Cambios</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ CALENDARIO ══ -->
+  <div id="page-calendario" class="page">
+    <div class="page-hero">
+      <div class="hero-tag">Agenda de Clases y Eventos</div>
+      <h1>Calendario</h1>
+      <p>Próximos eventos y clases especiales — Mayo / Junio 2026</p>
+    </div>
+    <div class="content">
+      <div class="eventos-grid">
+        <div class="evento-card">
+          <div class="evento-fecha">20 de Mayo</div>
+          <div class="evento-body">
+            <h4>Taller de Nutrición</h4>
+            <p>Charla sobre alimentación deportiva y suplementación con profesional certificada.</p>
+            <span class="evento-lugar">📍 Salón A</span>
+          </div>
+        </div>
+        <div class="evento-card">
+          <div class="evento-fecha">22 de Mayo</div>
+          <div class="evento-body">
+            <h4>Entrenamiento Funcional de Alta Intensidad</h4>
+            <p>Sesión especial de 90 minutos con circuitos de fuerza y resistencia.</p>
+            <span class="evento-lugar">📍 Patio</span>
+          </div>
+        </div>
+        <div class="evento-card">
+          <div class="evento-fecha">25 de Mayo</div>
+          <div class="evento-body">
+            <h4>Maratón de Yoga</h4>
+            <p>Sesión extendida de 3 horas de yoga para todos los niveles, con meditación guiada.</p>
+            <span class="evento-lugar">📍 Salón B</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ RESERVAS ══ -->
+  <div id="page-reservas" class="page">
+    <div class="page-hero">
+      <div class="hero-tag">Reserva de Clases</div>
+      <h1>Reservas</h1>
+      <p>Completá el formulario para confirmar tu lugar en una clase</p>
+    </div>
+    <div class="content">
+      <div class="form-card">
+        <div class="form-group">
+          <label>Tipo de Clase</label>
+          <select>
+            <option>Yoga Matutino</option>
+            <option>HIIT Intensivo</option>
+            <option>Spinning</option>
+            <option>Pilates</option>
+            <option>Entrenamiento Funcional</option>
+            <option>Maratón de Yoga</option>
+            <option>Taller de Nutrición</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Fecha de Asistencia</label>
+          <input type="date"/>
+        </div>
+        <div class="form-group">
+          <label>Notas o Requerimientos Especiales</label>
+          <textarea placeholder="Ej: lesión en la rodilla, necesito lugar cerca de la entrada, etc."></textarea>
+        </div>
+        <button class="btn btn-full" onclick="showToast('¡Reserva confirmada y guardada exitosamente!')">Confirmar y Guardar Reserva</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ HISTORIAL ══ -->
+  <div id="page-historial" class="page">
+    <div class="page-hero">
+      <div class="hero-tag">Registro de Movimientos</div>
+      <h1>Historial</h1>
+      <p>Entradas, salidas y mermas de inventario con responsable asignado</p>
+    </div>
+    <div class="content">
+      <div class="tabla-wrap">
+        <div class="tabla-header">
+          <h3>Historial de Movimientos</h3>
+          <span style="font-size:0.8rem; color:var(--gris-texto)">3 registros</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Tipo de Movimiento</th>
+              <th>Descripción</th>
+              <th>Cantidad</th>
+              <th>Responsable</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>15/05/2026</td>
+              <td><span class="tipo-entrada">Entrada Proveedor</span></td>
+              <td>Lote de Proteínas</td>
+              <td><strong>+100 unidades</strong></td>
+              <td>Admin A</td>
+            </tr>
+            <tr>
+              <td>15/05/2026</td>
+              <td><span class="tipo-venta">Salida (Venta)</span></td>
+              <td>Kit de inicio socio</td>
+              <td><strong>−12 unidades</strong></td>
+              <td>Admin B</td>
+            </tr>
+            <tr>
+              <td>14/05/2026</td>
+              <td><span class="tipo-merma">Salida (Merma)</span></td>
+              <td>Producto vencido</td>
+              <td><strong>−5 unidades</strong></td>
+              <td>Admin A</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /page-wrap -->
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <div class="toast-dot"></div>
+  <span id="toast-msg"></span>
+</div>
+
+<script>
+  function showPage(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+    document.getElementById('page-' + id).classList.add('active');
+    document.getElementById('nav-' + id).classList.add('active');
+    window.scrollTo(0, 0);
+    return false;
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    document.getElementById('toast-msg').textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  document.querySelectorAll('.nav-links a').forEach(a => {
+    a.addEventListener('click', e => e.preventDefault());
+  });
+</script>
+
+</body>
+</html>
